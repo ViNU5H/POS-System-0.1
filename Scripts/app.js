@@ -1,63 +1,146 @@
+
+// Find an HTML element using its ID.
+const byId = (id) => document.getElementById(id);
+
 // ==========================================
-// 1. PRODUCT DATA
+// LOCAL STORAGE KEYS
 // ==========================================
 
-// Change these products and prices to match your shop.
-const products = [
-  { id: 1, name: "Burger", price: 850 },
-  { id: 2, name: "Pizza", price: 1200 },
-  { id: 3, name: "French Fries", price: 450 },
-  { id: 4, name: "Soft Drink", price: 250 },
-  { id: 5, name: "Chicken Wrap", price: 700 },
-  { id: 6, name: "Ice Cream", price: 350 },
+const storageKey = "grillmaster-products-v1";
+const customersKey = "grillmaster-customers-v1";
+const ordersKey = "grillmaster-orders-v1";
+
+// ==========================================
+// DEFAULT PRODUCTS
+// ==========================================
+
+const defaultProducts = [
+  { id: "p1", name: "Classic Burger", category: "Burgers", price: 850 },
+  { id: "p2", name: "Cheese Burger", category: "Burgers", price: 1000 },
+  { id: "p3", name: "French Fries", category: "Fries", price: 450 },
+  { id: "p4", name: "Soft Drink", category: "Drinks", price: 250 },
 ];
 
-// Store the current customer's selected products.
-const savedCart = localStorage.getItem("simple-pos-cart");
-
-let cart = savedCart ? JSON.parse(savedCart) : [];
-
-// Example tax rate: 0.05 means 5%.
-const taxRate = 0.05;
-
 // ==========================================
-// 2. GET HTML ELEMENTS
+// LOAD SAVED DATA
 // ==========================================
 
-const productList = document.getElementById("product-list");
-const cartList = document.getElementById("cart-list");
+let products;
+let customers;
+let orders;
 
-const subtotalElement = document.getElementById("subtotal");
-const taxElement = document.getElementById("tax");
-const totalElement = document.getElementById("total");
+try {
+  products = JSON.parse(localStorage.getItem(storageKey)) ?? defaultProducts;
+} catch {
+  alert("The saved products could not be read.");
+  throw new Error("Invalid saved products");
+}
 
-const clearCartButton = document.getElementById("clear-cart-btn");
-const checkoutButton = document.getElementById("checkout-btn");
+try {
+  customers = JSON.parse(localStorage.getItem(customersKey)) ?? [];
 
-const receipt = document.getElementById("receipt");
-const receiptDate = document.getElementById("receipt-date");
-const receiptItems = document.getElementById("receipt-items");
-const receiptSubtotal = document.getElementById("receipt-subtotal");
-const receiptTax = document.getElementById("receipt-tax");
-const receiptTotal = document.getElementById("receipt-total");
-const printReceiptButton = document.getElementById("print-receipt-btn");
+  orders = JSON.parse(localStorage.getItem(ordersKey)) ?? [];
+
+  if (!Array.isArray(customers) || !Array.isArray(orders)) {
+    throw new Error("Invalid records");
+  }
+} catch {
+  alert("Saved customer or order data could not be read.");
+  throw new Error("Invalid saved records");
+}
 
 // ==========================================
-// 3. HELPER FUNCTIONS
+// APPLICATION STATE
 // ==========================================
 
-// Display a number as a rupee amount with two decimal places.
+let cart = [];
+
+let category = "All";
+
+let editingId = null;
+let editingCustomerId = null;
+let editingOrderId = null;
+
+// ==========================================
+// HELPER FUNCTIONS
+// ==========================================
+
+// Format a number as a rupee amount.
 function formatMoney(amount) {
   return `Rs. ${amount.toFixed(2)}`;
 }
 
-// Calculate the current cart's subtotal, tax, and total.
-function calculateTotals() {
+// Protect text before inserting it into HTML.
+function escapeHTML(value) {
+  const characters = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+
+  return String(value).replace(/[&<>"']/g, function (character) {
+    return characters[character];
+  });
+}
+
+// Save products to the browser.
+function saveProducts() {
+  localStorage.setItem(storageKey, JSON.stringify(products));
+}
+
+// Save customers to the browser.
+function saveCustomers() {
+  localStorage.setItem(customersKey, JSON.stringify(customers));
+}
+
+// Save orders to the browser.
+function saveOrders() {
+  localStorage.setItem(ordersKey, JSON.stringify(orders));
+}
+
+// ==========================================
+// GENERATE ORDER ID
+// ==========================================
+
+// Example IDs: OR0001, OR0002, OR0003.
+function nextOrderId() {
+  const counterKey = "grillmaster-order-counter-v1";
+
+  const saved = Number(localStorage.getItem(counterKey));
+
+  let last = Number.isSafeInteger(saved) && saved >= 0 ? saved : 0;
+
+  // Check saved orders to avoid generating a duplicate.
+  orders.forEach(function (order) {
+    const match = /^OR(\d+)$/.exec(order.id);
+
+    if (match) {
+      last = Math.max(last, Number(match[1]));
+    }
+  });
+
+  const next = last + 1;
+
+  // Remember the number even when an order is deleted.
+  localStorage.setItem(counterKey, String(next));
+
+  return "OR" + String(next).padStart(4, "0");
+}
+
+// ==========================================
+// CALCULATE TOTALS
+// ==========================================
+
+function getTotals() {
   const subtotal = cart.reduce(function (sum, item) {
     return sum + item.price * item.quantity;
   }, 0);
 
-  const tax = subtotal * taxRate;
+  // Example tax rate: 5%.
+  const tax = Math.round(subtotal * 5) / 100;
+
   const total = subtotal + tax;
 
   return {
@@ -68,274 +151,809 @@ function calculateTotals() {
 }
 
 // ==========================================
-// 4. DISPLAY PRODUCTS
+// NAVIGATION
 // ==========================================
 
-function displayProducts() {
-  // Clear existing buttons before creating them again.
-  productList.innerHTML = "";
+function showPage() {
+  const requested = location.hash.slice(1);
 
-  products.forEach(function (product) {
-    const button = document.createElement("button");
+  const pages = ["register", "products", "customers", "orders"];
 
-    button.type = "button";
+  const page = pages.includes(requested) ? requested : "register";
 
-    button.className =
-      "rounded-lg border border-slate-200 p-4 text-left transition hover:border-blue-500 hover:bg-blue-50";
+  pages.forEach(function (name) {
+    byId(`${name}Page`).hidden = name !== page;
 
-    button.innerHTML = `
-      <p class="font-semibold text-slate-800">${product.name}</p>
-      <p class="mt-1 text-sm text-blue-600">
-        ${formatMoney(product.price)}
+    if (name === page) {
+      byId(`${name}Link`).setAttribute("aria-current", "page");
+    } else {
+      byId(`${name}Link`).removeAttribute("aria-current");
+    }
+  });
+}
+
+window.addEventListener("hashchange", showPage);
+
+// ==========================================
+// DISPLAY PRODUCT MENU
+// ==========================================
+
+function renderMenu() {
+  const categories = [...new Set(products.map((product) => product.category))];
+
+  if (category !== "All" && !categories.includes(category)) {
+    category = "All";
+  }
+
+  // Create category buttons.
+  byId("categoryButtons").innerHTML = ["All", ...categories]
+    .map(function (item) {
+      return `
+        <button
+          class="category ${item === category ? "active" : ""}"
+          data-category="${escapeHTML(item)}"
+          type="button"
+        >
+          ${escapeHTML(item)}
+        </button>
+      `;
+    })
+    .join("");
+
+  // Create options for the product category input.
+  byId("categoryOptions").innerHTML = categories
+    .map(function (item) {
+      return `<option value="${escapeHTML(item)}"></option>`;
+    })
+    .join("");
+
+  const search = byId("searchInput").value.trim().toLowerCase();
+
+  const visible = products.filter(function (product) {
+    const matchesCategory = category === "All" || product.category === category;
+
+    const matchesSearch = product.name.toLowerCase().includes(search);
+
+    return matchesCategory && matchesSearch;
+  });
+
+  byId("productCount").textContent = `${visible.length} items`;
+
+  if (visible.length === 0) {
+    byId("productList").innerHTML = '<p class="empty">No products found.</p>';
+
+    return;
+  }
+
+  byId("productList").innerHTML = visible
+    .map(function (product) {
+      let icon = "🥤";
+
+      if (product.category.toLowerCase().includes("burger")) {
+        icon = "🍔";
+      } else if (product.category.toLowerCase().includes("fries")) {
+        icon = "🍟";
+      }
+
+      return `
+        <button
+          class="product-card"
+          data-add="${escapeHTML(product.id)}"
+          type="button"
+        >
+          <span class="product-icon" aria-hidden="true">
+            ${icon}
+          </span>
+
+          <strong>${escapeHTML(product.name)}</strong>
+
+          <span class="product-price">
+            ${formatMoney(product.price)}
+          </span>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+// ==========================================
+// DISPLAY CART
+// ==========================================
+
+function renderCart() {
+  if (cart.length === 0) {
+    byId("cartList").innerHTML = `
+      <p class="empty">
+        Your cart is empty. Select a product to begin.
       </p>
     `;
-
-    button.addEventListener("click", function () {
-      addToCart(product);
-    });
-
-    productList.appendChild(button);
-  });
-}
-
-// ==========================================
-// 5. CART ACTIONS
-// ==========================================
-
-function addToCart(product) {
-  // Check whether this product is already in the cart.
-  const existingItem = cart.find(function (item) {
-    return item.id === product.id;
-  });
-
-  if (existingItem) {
-    // Add one more if the product is already in the cart.
-    existingItem.quantity += 1;
   } else {
-    // Add a new cart item if it is not already there.
-    cart.push({
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      quantity: 1,
+    byId("cartList").innerHTML = cart
+      .map(function (item) {
+        return `
+          <div class="cart-row">
+
+            <div>
+              <strong>${escapeHTML(item.name)}</strong>
+
+              <small>
+                ${formatMoney(item.price)} × ${item.quantity}
+              </small>
+            </div>
+
+            <div class="actions">
+              <button
+                class="small"
+                data-change="-1"
+                data-id="${escapeHTML(item.id)}"
+                aria-label="Decrease ${escapeHTML(item.name)}"
+              >
+                −
+              </button>
+
+              <span>${item.quantity}</span>
+
+              <button
+                class="small"
+                data-change="1"
+                data-id="${escapeHTML(item.id)}"
+                aria-label="Increase ${escapeHTML(item.name)}"
+              >
+                +
+              </button>
+
+              <button
+                class="small remove"
+                data-remove="${escapeHTML(item.id)}"
+              >
+                Remove
+              </button>
+            </div>
+
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  const totals = getTotals();
+
+  byId("subtotal").textContent = formatMoney(totals.subtotal);
+  byId("tax").textContent = formatMoney(totals.tax);
+  byId("total").textContent = formatMoney(totals.total);
+
+  byId("cartCount").textContent = cart.reduce(function (count, item) {
+    return count + item.quantity;
+  }, 0);
+
+  byId("clearCartBtn").disabled = cart.length === 0;
+  byId("checkoutBtn").disabled = cart.length === 0;
+
+  byId("checkoutBtn").textContent = editingOrderId
+    ? "Update order"
+    : "Checkout";
+
+  byId("editNotice").hidden = !editingOrderId;
+}
+
+// ==========================================
+// PRODUCT MANAGEMENT
+// ==========================================
+
+function renderCatalog() {
+  if (products.length === 0) {
+    byId("catalogList").innerHTML = '<li class="empty">No products yet.</li>';
+
+    return;
+  }
+
+  byId("catalogList").innerHTML = products
+    .map(function (product) {
+      return `
+        <li class="catalog-row">
+
+          <div>
+            <strong>${escapeHTML(product.name)}</strong>
+
+            <small>
+              ${escapeHTML(product.category)}
+              ·
+              ${formatMoney(product.price)}
+            </small>
+          </div>
+
+          <div class="actions">
+            <button
+              type="button"
+              class="small"
+              data-edit="${escapeHTML(product.id)}"
+            >
+              Edit
+            </button>
+
+            <button
+              type="button"
+              class="small remove"
+              data-delete="${escapeHTML(product.id)}"
+            >
+              Delete
+            </button>
+          </div>
+
+        </li>
+      `;
+    })
+    .join("");
+}
+
+function resetForm() {
+  editingId = null;
+
+  byId("productForm").reset();
+
+  byId("productForm").querySelector("h2").textContent = "Add a product";
+
+  byId("productForm").querySelector('button[type="submit"]').textContent =
+    "Add product";
+
+  byId("cancelProductEdit").hidden = true;
+}
+
+byId("productForm").addEventListener("submit", function (event) {
+  event.preventDefault();
+
+  const name = byId("productName").value.trim();
+
+  const productCategory = byId("productCategory").value.trim();
+
+  const price = Number(byId("productPrice").value);
+
+  if (!name || !productCategory || !Number.isFinite(price) || price < 0) {
+    alert("Enter a valid name, category, and price.");
+    return;
+  }
+
+  if (editingId) {
+    const product = products.find(function (item) {
+      return item.id === editingId;
+    });
+
+    Object.assign(product, {
+      name: name,
+      category: productCategory,
+      price: price,
+    });
+  } else {
+    products.push({
+      id: crypto.randomUUID(),
+      name: name,
+      category: productCategory,
+      price: price,
     });
   }
 
-  displayCart();
-}
+  saveProducts();
+  resetForm();
+  renderMenu();
+  renderCatalog();
 
-function changeQuantity(productId, amount) {
-  // Find the product we want to change.
-  const item = cart.find(function (cartItem) {
-    return cartItem.id === productId;
+  byId("message").textContent = "Product saved.";
+});
+
+byId("cancelProductEdit").addEventListener("click", resetForm);
+
+// ==========================================
+// CUSTOMER MANAGEMENT
+// ==========================================
+
+function renderCustomers() {
+  const selected = byId("customerSelect").value;
+
+  const options = customers
+    .map(function (customer) {
+      return `
+        <option value="${escapeHTML(customer.id)}">
+          ${escapeHTML(customer.name)}
+        </option>
+      `;
+    })
+    .join("");
+
+  byId("customerSelect").innerHTML =
+    '<option value="">Walk-in customer</option>' + options;
+
+  const stillExists = customers.some(function (customer) {
+    return customer.id === selected;
   });
 
-  if (!item) {
+  byId("customerSelect").value = stillExists ? selected : "";
+
+  if (customers.length === 0) {
+    byId("customerList").innerHTML = '<li class="empty">No customers yet.</li>';
+
     return;
   }
 
-  item.quantity += amount;
+  byId("customerList").innerHTML = customers
+    .map(function (customer) {
+      return `
+        <li class="catalog-row">
 
-  // If quantity reaches zero, remove the item.
-  if (item.quantity <= 0) {
-    removeFromCart(productId);
+          <div>
+            <strong>${escapeHTML(customer.name)}</strong>
+
+            <small>
+              ${escapeHTML(customer.phone || "No phone number")}
+            </small>
+          </div>
+
+          <div class="actions">
+            <button
+              type="button"
+              class="small"
+              data-customer-edit="${escapeHTML(customer.id)}"
+            >
+              Edit
+            </button>
+
+            <button
+              type="button"
+              class="small remove"
+              data-customer-delete="${escapeHTML(customer.id)}"
+            >
+              Delete
+            </button>
+          </div>
+
+        </li>
+      `;
+    })
+    .join("");
+}
+
+function resetCustomerForm() {
+  editingCustomerId = null;
+
+  byId("customerForm").reset();
+
+  byId("customerFormTitle").textContent = "Add a customer";
+
+  byId("customerSave").textContent = "Add customer";
+
+  byId("cancelCustomerEdit").hidden = true;
+}
+
+byId("customerForm").addEventListener("submit", function (event) {
+  event.preventDefault();
+
+  const name = byId("customerName").value.trim();
+  const phone = byId("customerPhone").value.trim();
+
+  if (!name) {
+    alert("Please enter a customer name.");
     return;
   }
 
-  displayCart();
-}
+  if (editingCustomerId) {
+    const customer = customers.find(function (item) {
+      return item.id === editingCustomerId;
+    });
 
-function removeFromCart(productId) {
-  // Keep every item except the one being removed.
-  cart = cart.filter(function (item) {
-    return item.id !== productId;
-  });
+    Object.assign(customer, {
+      name: name,
+      phone: phone,
+    });
+  } else {
+    customers.push({
+      id: crypto.randomUUID(),
+      name: name,
+      phone: phone,
+    });
+  }
 
-  displayCart();
-}
+  saveCustomers();
+  resetCustomerForm();
+  renderCustomers();
+
+  byId("customerMessage").textContent = "Customer saved.";
+});
+
+byId("cancelCustomerEdit").addEventListener("click", resetCustomerForm);
 
 // ==========================================
-// 6. DISPLAY THE CART
+// ORDER MANAGEMENT
 // ==========================================
 
-function displayCart() {
-  localStorage.setItem("simple-pos-cart", JSON.stringify(cart));
+function renderOrders() {
+  if (orders.length === 0) {
+    byId("orderList").innerHTML = '<li class="empty">No saved orders yet.</li>';
 
-  // Clear the old cart display.
-  cartList.innerHTML = "";
+    return;
+  }
 
+  byId("orderList").innerHTML = [...orders]
+    .reverse()
+    .map(function (order) {
+      const itemNames = order.items
+        .map(function (item) {
+          return `${escapeHTML(item.name)} × ${item.quantity}`;
+        })
+        .join(", ");
+
+      return `
+        <li class="catalog-row">
+
+          <div>
+            <strong>Order ${escapeHTML(order.id)}</strong>
+
+            <small>
+              ${escapeHTML(order.customerName)}
+              ·
+              ${escapeHTML(new Date(order.date).toLocaleString())}
+              ·
+              ${formatMoney(order.total)}
+            </small>
+
+            <small>${itemNames}</small>
+          </div>
+
+          <div class="actions">
+            <button
+              type="button"
+              class="small"
+              data-order-edit="${escapeHTML(order.id)}"
+            >
+              Edit
+            </button>
+
+            <button
+              type="button"
+              class="small remove"
+              data-order-delete="${escapeHTML(order.id)}"
+            >
+              Delete
+            </button>
+          </div>
+
+        </li>
+      `;
+    })
+    .join("");
+}
+
+function resetOrderEdit() {
+  editingOrderId = null;
+  cart = [];
+
+  byId("customerSelect").value = "";
+
+  renderCart();
+}
+
+byId("cancelOrderEdit").addEventListener("click", function () {
+  if (confirm("Cancel editing and clear this cart?")) {
+    resetOrderEdit();
+  }
+});
+
+// ==========================================
+// SEARCH PRODUCTS
+// ==========================================
+
+byId("searchInput").addEventListener("input", renderMenu);
+
+// ==========================================
+// HANDLE BUTTON CLICKS
+// ==========================================
+
+document.addEventListener("click", function (event) {
+  const button = event.target.closest("button");
+
+  if (!button) {
+    return;
+  }
+
+  const data = button.dataset;
+
+  // Filter by category.
+  if (data.category) {
+    category = data.category;
+    renderMenu();
+  }
+
+  // Add a product to the cart.
+  if (data.add) {
+    const product = products.find(function (item) {
+      return item.id === data.add;
+    });
+
+    if (!product) {
+      return;
+    }
+
+    const existing = cart.find(function (item) {
+      return item.id === product.id;
+    });
+
+    if (existing) {
+      existing.quantity++;
+    } else {
+      cart.push({
+        ...product,
+        quantity: 1,
+      });
+    }
+
+    renderCart();
+  }
+
+  // Increase or decrease quantity.
+  if (data.change) {
+    const item = cart.find(function (cartItem) {
+      return cartItem.id === data.id;
+    });
+
+    if (!item) {
+      return;
+    }
+
+    item.quantity += Number(data.change);
+
+    if (item.quantity <= 0) {
+      cart = cart.filter(function (cartItem) {
+        return cartItem.id !== data.id;
+      });
+    }
+
+    renderCart();
+  }
+
+  // Remove an item from the cart.
+  if (data.remove) {
+    cart = cart.filter(function (item) {
+      return item.id !== data.remove;
+    });
+
+    renderCart();
+  }
+
+  // Edit a product.
+  if (data.edit) {
+    const product = products.find(function (item) {
+      return item.id === data.edit;
+    });
+
+    editingId = product.id;
+
+    byId("productName").value = product.name;
+    byId("productCategory").value = product.category;
+    byId("productPrice").value = product.price;
+
+    byId("productForm").querySelector("h2").textContent = "Edit product";
+
+    byId("productForm").querySelector('button[type="submit"]').textContent =
+      "Save changes";
+
+    byId("cancelProductEdit").hidden = false;
+
+    byId("productName").focus();
+  }
+
+  // Delete a product.
+  if (data.delete && confirm("Delete this product?")) {
+    products = products.filter(function (product) {
+      return product.id !== data.delete;
+    });
+
+    if (editingId === data.delete) {
+      resetForm();
+    }
+
+    saveProducts();
+    renderMenu();
+    renderCatalog();
+  }
+
+  // Edit a customer.
+  if (data.customerEdit) {
+    const customer = customers.find(function (item) {
+      return item.id === data.customerEdit;
+    });
+
+    editingCustomerId = customer.id;
+
+    byId("customerName").value = customer.name;
+    byId("customerPhone").value = customer.phone;
+
+    byId("customerFormTitle").textContent = "Edit customer";
+
+    byId("customerSave").textContent = "Save changes";
+
+    byId("cancelCustomerEdit").hidden = false;
+
+    byId("customerName").focus();
+  }
+
+  // Delete a customer.
+  if (
+    data.customerDelete &&
+    confirm("Delete this customer? Saved orders will keep their customer name.")
+  ) {
+    customers = customers.filter(function (customer) {
+      return customer.id !== data.customerDelete;
+    });
+
+    if (editingCustomerId === data.customerDelete) {
+      resetCustomerForm();
+    }
+
+    saveCustomers();
+    renderCustomers();
+  }
+
+  // Load a saved order into the cart for editing.
+  if (data.orderEdit) {
+    const order = orders.find(function (item) {
+      return item.id === data.orderEdit;
+    });
+
+    if (cart.length && !confirm("Replace the current cart with this order?")) {
+      return;
+    }
+
+    editingOrderId = order.id;
+
+    cart = order.items.map(function (item) {
+      return { ...item };
+    });
+
+    renderCustomers();
+
+    const customerExists = customers.some(function (customer) {
+      return customer.id === order.customerId;
+    });
+
+    // Keep the original customer visible if they were deleted.
+    if (order.customerId && !customerExists) {
+      const option = document.createElement("option");
+
+      option.value = order.customerId;
+      option.textContent = `${order.customerName} (deleted)`;
+
+      byId("customerSelect").appendChild(option);
+    }
+
+    byId("customerSelect").value = order.customerId || "";
+
+    renderCart();
+
+    location.hash = "#register";
+  }
+
+  // Delete an order.
+  if (data.orderDelete && confirm("Delete this order?")) {
+    orders = orders.filter(function (order) {
+      return order.id !== data.orderDelete;
+    });
+
+    if (editingOrderId === data.orderDelete) {
+      resetOrderEdit();
+    }
+
+    saveOrders();
+    renderOrders();
+  }
+});
+
+// ==========================================
+// CLEAR CART
+// ==========================================
+
+byId("clearCartBtn").addEventListener("click", function () {
+  if (confirm("Clear the cart?")) {
+    cart = [];
+    renderCart();
+  }
+});
+
+// ==========================================
+// CHECKOUT AND RECEIPT
+// ==========================================
+
+byId("checkoutBtn").addEventListener("click", function () {
   if (cart.length === 0) {
-    cartList.innerHTML = '<p class="text-slate-500">Your cart is empty.</p>';
+    return;
   }
 
-  cart.forEach(function (item) {
-    const cartItem = document.createElement("div");
+  const totals = getTotals();
 
-    cartItem.className =
-      "flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3";
+  const customerId = byId("customerSelect").value;
 
-    const itemTotal = item.price * item.quantity;
+  const customer = customers.find(function (item) {
+    return item.id === customerId;
+  });
 
-    cartItem.innerHTML = `
-      <div>
-        <p class="font-semibold text-slate-800">
-          ${item.name}
-        </p>
+  const previous = orders.find(function (item) {
+    return item.id === editingOrderId;
+  });
 
-        <p class="text-sm text-slate-500">
-          ${formatMoney(item.price)} × ${item.quantity}
-        </p>
+  let customerName = "Walk-in customer";
 
-        <div class="mt-2 flex items-center gap-2">
-          <button
-            type="button"
-            class="decrease-btn rounded bg-slate-200 px-3 py-1 hover:bg-slate-300"
-            aria-label="Decrease quantity of ${item.name}"
-          >
-            −
-          </button>
+  if (customer) {
+    customerName = customer.name;
+  } else if (previous && customerId && customerId === previous.customerId) {
+    customerName = previous.customerName;
+  }
 
-          <span>${item.quantity}</span>
+  const order = {
+    // Existing orders keep their original ID.
+    // New orders get IDs such as OR0001.
+    id: editingOrderId || nextOrderId(),
 
-          <button
-            type="button"
-            class="increase-btn rounded bg-slate-200 px-3 py-1 hover:bg-slate-300"
-            aria-label="Increase quantity of ${item.name}"
-          >
-            +
-          </button>
+    date: previous ? previous.date : new Date().toISOString(),
+
+    customerId: customerId,
+    customerName: customerName,
+
+    items: cart.map(function (item) {
+      return { ...item };
+    }),
+
+    subtotal: totals.subtotal,
+    tax: totals.tax,
+    total: totals.total,
+  };
+
+  if (previous) {
+    Object.assign(previous, order);
+  } else {
+    orders.push(order);
+  }
+
+  saveOrders();
+  renderOrders();
+
+  const receiptItems = cart
+    .map(function (item) {
+      return `
+        <div class="receipt-row">
+          <span>
+            ${escapeHTML(item.name)} × ${item.quantity}
+          </span>
+
+          <span>
+            ${formatMoney(item.price * item.quantity)}
+          </span>
         </div>
-      </div>
+      `;
+    })
+    .join("");
 
-      <div class="text-right">
-        <p class="font-semibold text-slate-800">
-          ${formatMoney(itemTotal)}
-        </p>
+  byId("receiptContent").innerHTML = `
+    <p>Order: ${escapeHTML(order.id)}</p>
 
-        <button
-          type="button"
-          class="remove-btn mt-2 text-sm text-red-600 hover:text-red-800"
-        >
-          Remove
-        </button>
-      </div>
-    `;
+    ${receiptItems}
 
-    // Find this cart item's buttons.
-    const decreaseButton = cartItem.querySelector(".decrease-btn");
-    const increaseButton = cartItem.querySelector(".increase-btn");
-    const removeButton = cartItem.querySelector(".remove-btn");
+    <p>Subtotal: ${formatMoney(totals.subtotal)}</p>
+    <p>Tax (5%): ${formatMoney(totals.tax)}</p>
 
-    decreaseButton.addEventListener("click", function () {
-      changeQuantity(item.id, -1);
-    });
+    <p>
+      <strong>Total: ${formatMoney(totals.total)}</strong>
+    </p>
+  `;
 
-    increaseButton.addEventListener("click", function () {
-      changeQuantity(item.id, 1);
-    });
+  byId("receipt").showModal();
 
-    removeButton.addEventListener("click", function () {
-      removeFromCart(item.id);
-    });
-
-    cartList.appendChild(cartItem);
-  });
-
-  // Update all displayed amounts.
-  const totals = calculateTotals();
-
-  subtotalElement.textContent = formatMoney(totals.subtotal);
-  taxElement.textContent = formatMoney(totals.tax);
-  totalElement.textContent = formatMoney(totals.total);
-}
-
-// ==========================================
-// 7. DISPLAY A RECEIPT
-// ==========================================
-
-function showReceipt(totals) {
-  // Show the current date and time.
-  receiptDate.textContent = new Date().toLocaleString();
-
-  // Remove any items from the previous receipt.
-  receiptItems.innerHTML = "";
-
-  cart.forEach(function (item) {
-    const row = document.createElement("div");
-    row.className = "flex justify-between gap-4";
-
-    const description = document.createElement("span");
-    description.textContent = `${item.name} × ${item.quantity}`;
-
-    const price = document.createElement("span");
-    price.textContent = formatMoney(item.price * item.quantity);
-
-    row.appendChild(description);
-    row.appendChild(price);
-    receiptItems.appendChild(row);
-  });
-
-  receiptSubtotal.textContent = formatMoney(totals.subtotal);
-  receiptTax.textContent = formatMoney(totals.tax);
-  receiptTotal.textContent = formatMoney(totals.total);
-
-  // Show the receipt section.
-  receipt.classList.remove("hidden");
-}
-
-// ==========================================
-// 8. CLEAR CART BUTTON
-// ==========================================
-
-clearCartButton.addEventListener("click", function () {
-  if (cart.length === 0) {
-    alert("Your cart is already empty.");
-    return;
-  }
-
-  const confirmed = confirm("Clear all items from the cart?");
-
-  if (confirmed) {
-    cart = [];
-    displayCart();
-  }
+  resetOrderEdit();
 });
 
 // ==========================================
-// 9. CHECKOUT BUTTON
+// START THE APPLICATION
 // ==========================================
 
-checkoutButton.addEventListener("click", function () {
-  if (cart.length === 0) {
-    alert("Please add a product before checkout.");
-    return;
-  }
-
-  const totals = calculateTotals();
-
-  const confirmed = confirm(
-    `Complete this order?\nTotal: ${formatMoney(totals.total)}`,
-  );
-
-  if (confirmed) {
-    // Create the receipt before emptying the cart.
-    showReceipt(totals);
-
-    alert("Order completed successfully!");
-
-    // Start a new cart for the next customer.
-    cart = [];
-    displayCart();
-  }
-});
-
-printReceiptButton.addEventListener("click", function () {
-  window.print();
-});
-
-// ==========================================
-// 10. START THE APPLICATION
-// ==========================================
-
-displayProducts();
-displayCart();
+showPage();
+renderMenu();
+renderCatalog();
+renderCustomers();
+renderOrders();
+renderCart();
