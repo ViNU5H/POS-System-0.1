@@ -3,33 +3,48 @@
 
 <head>
   <meta charset="UTF-8" />
+
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+
   <meta name="theme-color" content="#2045a5" />
+
   <title>GrillMaster POS</title>
 
-  <!-- Connect the CSS file -->
-  <link rel="stylesheet" href="main.css" />
-  <!-- Connect the JavaScript file -->
-  <script src="app.js" defer></script>
+  <!-- Tailwind-generated CSS -->
+  <link rel="stylesheet" href="./Styles/output.css" />
+
+  <!-- POS JavaScript -->
+  <script src="./Scripts/app.js" defer></script>
 </head>
 
-<body>
+<body class="min-h-screen bg-slate-50 text-slate-800">
   <!-- ====================================== -->
   <!-- HEADER AND NAVIGATION                  -->
   <!-- ====================================== -->
 
   <header class="topbar">
     <div class="bar-inner">
-      <a class="brand" href="#register">
+      <a href="#register" class="brand">
         <i aria-hidden="true">G</i>
         GrillMaster
       </a>
 
-      <nav aria-label="POS pages">
-        <a href="#register" id="registerLink"> Register </a>
-        <a href="#products" id="productsLink"> Products </a>
-        <a href="#customers" id="customersLink"> Customers </a>
-        <a href="#orders" id="ordersLink"> Orders </a>
+      <nav aria-label="POS pages" class="flex flex-wrap gap-2">
+        <a href="#register" id="registerLink" class="rounded-lg px-3 py-2 hover:bg-white/20">
+          Register
+        </a>
+
+        <a href="#products" id="productsLink" class="rounded-lg px-3 py-2 hover:bg-white/20">
+          Products
+        </a>
+
+        <a href="#customers" id="customersLink" class="rounded-lg px-3 py-2 hover:bg-white/20">
+          Customers
+        </a>
+
+        <a href="#orders" id="ordersLink" class="rounded-lg px-3 py-2 hover:bg-white/20">
+          Orders
+        </a>
       </nav>
     </div>
   </header>
@@ -38,18 +53,28 @@
   <!-- MAIN CONTENT                           -->
   <!-- ====================================== -->
 
-  <main class="container">
+  <main class="container mx-auto max-w-7xl px-4 py-8">
     <!-- ==================================== -->
-    <!-- REGISTER SECTION                     -->
+    <!-- REGISTER                             -->
     <!-- ==================================== -->
 
     <div id="registerPage" class="workspace">
       <!-- Product menu -->
       <section aria-labelledby="menuTitle">
-        <div class="section-title">
-          <h1 id="menuTitle">Product menu</h1>
+        <div class="mb-4">
+          <p class="text-xs font-bold uppercase tracking-widest text-blue-600">
+            GrillMaster menu
+          </p>
 
-          <span id="productCount" class="count" aria-live="polite"></span>
+          <div class="section-title">
+            <h1 id="menuTitle">Product menu</h1>
+
+            <span id="productCount" class="count" aria-live="polite"></span>
+          </div>
+
+          <p class="mt-1 text-sm text-slate-500">
+            Choose items to add to the current order.
+          </p>
         </div>
 
         <!-- Search products -->
@@ -70,7 +95,7 @@
       <!-- CURRENT ORDER                      -->
       <!-- ================================== -->
 
-      <aside class="cart" aria-labelledby="cartTitle">
+      <aside class="cart rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="cartTitle">
         <header class="cart-heading">
           <div class="section-title">
             <h2 id="cartTitle">Current order</h2>
@@ -83,14 +108,14 @@
           </button>
         </header>
 
-        <!-- Select a saved customer -->
-        <label class="customer-label" for="customerSelect"> Customer </label>
+        <!-- Customer selection -->
+        <label for="customerSelect" class="customer-label"> Customer </label>
 
         <select id="customerSelect">
           <option value="">Walk-in customer</option>
         </select>
 
-        <!-- Shown while editing a saved order -->
+        <!-- Visible while a saved order is being edited -->
         <p id="editNotice" class="notice" hidden>
           Editing an order
 
@@ -99,10 +124,10 @@
           </button>
         </p>
 
-        <!-- JavaScript adds selected items here -->
+        <!-- JavaScript displays cart items here -->
         <div id="cartList"></div>
 
-        <!-- Order totals -->
+        <!-- Order summary -->
         <div class="summary">
           <p>
             Subtotal
@@ -142,7 +167,7 @@
           <label>
             Product name
 
-            <input id="productName" type="text" maxlength="80" placeholder="e.g. Lemonade" required />
+            <input id="productName" type="text" maxlength="80" placeholder="e.g. Classic Burger" required />
           </label>
 
           <label>
@@ -168,7 +193,7 @@
           </button>
         </form>
 
-        <!-- Product list -->
+        <!-- Product catalog -->
         <section class="panel">
           <h2>Product catalog</h2>
 
@@ -194,14 +219,14 @@
           <label>
             Name
 
-            <input id="customerName" type="text" maxlength="80" required />
+            <input id="customerName" type="text" maxlength="80" placeholder="Customer name" required />
           </label>
 
           <label>
             Phone number
             <small>(optional)</small>
 
-            <input id="customerPhone" type="tel" maxlength="40" />
+            <input id="customerPhone" type="tel" maxlength="40" placeholder="Phone number" />
           </label>
 
           <button id="customerSave" class="primary" type="submit">
@@ -252,7 +277,7 @@
   <dialog id="receipt" aria-labelledby="receiptTitle">
     <h2 id="receiptTitle">Receipt</h2>
 
-    <!-- JavaScript adds receipt details here -->
+    <!-- JavaScript adds the receipt here -->
     <div id="receiptContent"></div>
 
     <form method="dialog">
