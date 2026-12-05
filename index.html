@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="theme-color" content="#2045a5" />
+
+  <title>GrillMaster POS</title>
+
+  <!-- Tailwind-generated CSS -->
+  <link rel="stylesheet" href="./Styles/output.css" />
+
+  <!-- POS JavaScript -->
+  <script src="./Scripts/app.js" defer></script>
+</head>
+
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <!-- ====================================== -->
+  <!-- HEADER AND NAVIGATION                  -->
+  <!-- ====================================== -->
+
+  <header class="topbar">
+    <div class="bar-inner">
+      <a href="#register" class="brand">
+        <i aria-hidden="true">G</i>
+        GrillMaster
+      </a>
+
+      <nav aria-label="POS pages" class="flex flex-wrap gap-2">
+        <a href="#register" id="registerLink" class="rounded-lg px-3 py-2 hover:bg-white/20">
+          Register
+        </a>
+
+        <a href="#products" id="productsLink" class="rounded-lg px-3 py-2 hover:bg-white/20">
+          Products
+        </a>
+
+        <a href="#customers" id="customersLink" class="rounded-lg px-3 py-2 hover:bg-white/20">
+          Customers
+        </a>
+
+        <a href="#orders" id="ordersLink" class="rounded-lg px-3 py-2 hover:bg-white/20">
+          Orders
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ====================================== -->
+  <!-- MAIN CONTENT                           -->
+  <!-- ====================================== -->
+
+  <main class="container mx-auto max-w-7xl px-4 py-8">
+    <!-- ==================================== -->
+    <!-- REGISTER                             -->
+    <!-- ==================================== -->
+
+    <div id="registerPage" class="workspace">
+      <!-- Product menu -->
+      <section aria-labelledby="menuTitle">
+        <div class="mb-4">
+          <p class="text-xs font-bold uppercase tracking-widest text-blue-600">
+            GrillMaster menu
+          </p>
+
+          <div class="section-title">
+            <h1 id="menuTitle">Product menu</h1>
+
+            <span id="productCount" class="count" aria-live="polite"></span>
+          </div>
+
+          <p class="mt-1 text-sm text-slate-500">
+            Choose items to add to the current order.
+          </p>
+        </div>
+
+        <!-- Search products -->
+        <label class="search">
+          <span class="magnifier" aria-hidden="true"></span>
+
+          <input id="searchInput" type="search" aria-label="Search products" placeholder="Search products..." />
+        </label>
+
+        <!-- JavaScript creates category buttons here -->
+        <div id="categoryButtons" role="group" aria-label="Categories"></div>
+
+        <!-- JavaScript creates product cards here -->
+        <div id="productList"></div>
+      </section>
+
+      <!-- ================================== -->
+      <!-- CURRENT ORDER                      -->
+      <!-- ================================== -->
+
+      <aside class="cart rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="cartTitle">
+        <header class="cart-heading">
+          <div class="section-title">
+            <h2 id="cartTitle">Current order</h2>
+
+            <span id="cartCount" class="count" aria-live="polite"> 0 </span>
+          </div>
+
+          <button id="clearCartBtn" class="text-button" type="button" disabled>
+            Clear cart
+          </button>
+        </header>
+
+        <!-- Customer selection -->
+        <label for="customerSelect" class="customer-label"> Customer </label>
+
+        <select id="customerSelect">
+          <option value="">Walk-in customer</option>
+        </select>
+
+        <!-- Visible while a saved order is being edited -->
+        <p id="editNotice" class="notice" hidden>
+          Editing an order
+
+          <button id="cancelOrderEdit" class="small" type="button">
+            Cancel edit
+          </button>
+        </p>
+
+        <!-- JavaScript displays cart items here -->
+        <div id="cartList"></div>
+
+        <!-- Order summary -->
+        <div class="summary">
+          <p>
+            Subtotal
+            <span id="subtotal">Rs. 0.00</span>
+          </p>
+
+          <p>
+            Tax (<span class="tax-rate">5%</span>)
+            <span id="tax">Rs. 0.00</span>
+          </p>
+
+          <div class="total">
+            Total
+            <strong id="total">Rs. 0.00</strong>
+          </div>
+
+          <button id="checkoutBtn" class="primary wide" type="button" disabled>
+            Checkout
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ==================================== -->
+    <!-- PRODUCT MANAGEMENT                   -->
+    <!-- ==================================== -->
+
+    <section id="productsPage" hidden>
+      <h1>Manage products</h1>
+
+      <div class="management">
+        <!-- Add or edit product -->
+        <form id="productForm" class="panel">
+          <h2>Add a product</h2>
+
+          <label>
+            Product name
+
+            <input id="productName" type="text" maxlength="80" placeholder="e.g. Classic Burger" required />
+          </label>
+
+          <label>
+            Category
+
+            <input id="productCategory" type="text" list="categoryOptions" maxlength="50"
+              placeholder="Choose or enter a category" required />
+          </label>
+
+          <datalist id="categoryOptions"></datalist>
+
+          <label>
+            Price (Rs.)
+
+            <input id="productPrice" type="number" inputmode="decimal" min="0" max="999999.99" step="0.01"
+              placeholder="0.00" required />
+          </label>
+
+          <button class="primary" type="submit">Add product</button>
+
+          <button id="cancelProductEdit" class="small cancel-edit" type="button" hidden>
+            Cancel edit
+          </button>
+        </form>
+
+        <!-- Product catalog -->
+        <section class="panel">
+          <h2>Product catalog</h2>
+
+          <ul id="catalogList"></ul>
+        </section>
+      </div>
+
+      <p id="message" role="status"></p>
+    </section>
+
+    <!-- ==================================== -->
+    <!-- CUSTOMER MANAGEMENT                  -->
+    <!-- ==================================== -->
+
+    <section id="customersPage" hidden>
+      <h1>Manage customers</h1>
+
+      <div class="management">
+        <!-- Add or edit customer -->
+        <form id="customerForm" class="panel">
+          <h2 id="customerFormTitle">Add a customer</h2>
+
+          <label>
+            Name
+
+            <input id="customerName" type="text" maxlength="80" placeholder="Customer name" required />
+          </label>
+
+          <label>
+            Phone number
+            <small>(optional)</small>
+
+            <input id="customerPhone" type="tel" maxlength="40" placeholder="Phone number" />
+          </label>
+
+          <button id="customerSave" class="primary" type="submit">
+            Add customer
+          </button>
+
+          <button id="cancelCustomerEdit" class="small cancel-edit" type="button" hidden>
+            Cancel edit
+          </button>
+        </form>
+
+        <!-- Customer list -->
+        <section class="panel">
+          <h2>Customers</h2>
+
+          <ul id="customerList" class="record-list"></ul>
+        </section>
+      </div>
+
+      <p id="customerMessage" role="status"></p>
+    </section>
+
+    <!-- ==================================== -->
+    <!-- ORDER MANAGEMENT                     -->
+    <!-- ==================================== -->
+
+    <section id="ordersPage" hidden>
+      <h1>Manage orders</h1>
+
+      <section class="panel">
+        <h2>Saved orders</h2>
+
+        <p class="hint">
+          Create an order at the register. Edit an order to load its items
+          back into the cart.
+        </p>
+
+        <!-- JavaScript displays saved orders here -->
+        <ul id="orderList" class="record-list"></ul>
+      </section>
+    </section>
+  </main>
+
+  <!-- ====================================== -->
+  <!-- RECEIPT POPUP                          -->
+  <!-- ====================================== -->
+
+  <dialog id="receipt" aria-labelledby="receiptTitle">
+    <h2 id="receiptTitle">Receipt</h2>
+
+    <!-- JavaScript adds the receipt here -->
+    <div id="receiptContent"></div>
+
+    <form method="dialog">
+      <button class="primary wide" type="submit" autofocus>
+        Close receipt
+      </button>
+    </form>
+  </dialog>
+</body>
+
+</html>
