@@ -9,15 +9,16 @@ const products = [
   { id: 3, name: "French Fries", price: 450 },
   { id: 4, name: "Soft Drink", price: 250 },
   { id: 5, name: "Chicken Wrap", price: 700 },
-  { id: 6, name: "Ice Cream", price: 350 }
+  { id: 6, name: "Ice Cream", price: 350 },
 ];
 
 // Store the current customer's selected products.
-let cart = [];
+const savedCart = localStorage.getItem("simple-pos-cart");
+
+let cart = savedCart ? JSON.parse(savedCart) : [];
 
 // Example tax rate: 0.05 means 5%.
 const taxRate = 0.05;
-
 
 // ==========================================
 // 2. GET HTML ELEMENTS
@@ -41,7 +42,6 @@ const receiptTax = document.getElementById("receipt-tax");
 const receiptTotal = document.getElementById("receipt-total");
 const printReceiptButton = document.getElementById("print-receipt-btn");
 
-
 // ==========================================
 // 3. HELPER FUNCTIONS
 // ==========================================
@@ -63,10 +63,9 @@ function calculateTotals() {
   return {
     subtotal: subtotal,
     tax: tax,
-    total: total
+    total: total,
   };
 }
-
 
 // ==========================================
 // 4. DISPLAY PRODUCTS
@@ -99,7 +98,6 @@ function displayProducts() {
   });
 }
 
-
 // ==========================================
 // 5. CART ACTIONS
 // ==========================================
@@ -119,7 +117,7 @@ function addToCart(product) {
       id: product.id,
       name: product.name,
       price: product.price,
-      quantity: 1
+      quantity: 1,
     });
   }
 
@@ -156,18 +154,18 @@ function removeFromCart(productId) {
   displayCart();
 }
 
-
 // ==========================================
 // 6. DISPLAY THE CART
 // ==========================================
 
 function displayCart() {
+  localStorage.setItem("simple-pos-cart", JSON.stringify(cart));
+
   // Clear the old cart display.
   cartList.innerHTML = "";
 
   if (cart.length === 0) {
-    cartList.innerHTML =
-      '<p class="text-slate-500">Your cart is empty.</p>';
+    cartList.innerHTML = '<p class="text-slate-500">Your cart is empty.</p>';
   }
 
   cart.forEach(function (item) {
@@ -251,7 +249,6 @@ function displayCart() {
   totalElement.textContent = formatMoney(totals.total);
 }
 
-
 // ==========================================
 // 7. DISPLAY A RECEIPT
 // ==========================================
@@ -286,7 +283,6 @@ function showReceipt(totals) {
   receipt.classList.remove("hidden");
 }
 
-
 // ==========================================
 // 8. CLEAR CART BUTTON
 // ==========================================
@@ -305,7 +301,6 @@ clearCartButton.addEventListener("click", function () {
   }
 });
 
-
 // ==========================================
 // 9. CHECKOUT BUTTON
 // ==========================================
@@ -319,7 +314,7 @@ checkoutButton.addEventListener("click", function () {
   const totals = calculateTotals();
 
   const confirmed = confirm(
-    `Complete this order?\nTotal: ${formatMoney(totals.total)}`
+    `Complete this order?\nTotal: ${formatMoney(totals.total)}`,
   );
 
   if (confirmed) {
