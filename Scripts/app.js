@@ -39,6 +39,7 @@ const receiptItems = document.getElementById("receipt-items");
 const receiptSubtotal = document.getElementById("receipt-subtotal");
 const receiptTax = document.getElementById("receipt-tax");
 const receiptTotal = document.getElementById("receipt-total");
+const printReceiptButton = document.getElementById("print-receipt-btn");
 
 
 // ==========================================
@@ -333,6 +334,9 @@ checkoutButton.addEventListener("click", function () {
   }
 });
 
+printReceiptButton.addEventListener("click", function () {
+  window.print();
+});
 
 // ==========================================
 // 10. START THE APPLICATION

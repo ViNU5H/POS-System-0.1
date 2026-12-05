@@ -1,1 +1,30 @@
 @import "tailwindcss";
+
+/* These styles apply only when printing. */
+@media print {
+  /* Hide everything on the page. */
+  body * {
+    visibility: hidden;
+  }
+
+  /* Make the receipt and its contents visible again. */
+  #receipt,
+  #receipt * {
+    visibility: visible;
+  }
+
+  /* Position the receipt at the top of the printed page. */
+  #receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    box-shadow: none;
+  }
+
+  /* Do not print the button. */
+  #print-receipt-btn {
+    display: none;
+  }
+}
