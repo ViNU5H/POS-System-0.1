@@ -79,6 +79,37 @@
       </div>
 
     </section>
+    <!-- Receipt: hidden until checkout is complete -->
+<section
+  id="receipt"
+  class="mt-6 hidden rounded-xl bg-white p-6 shadow"
+>
+  <h2 class="text-xl font-bold text-slate-800">
+    Receipt
+  </h2>
+
+  <p id="receipt-date" class="mt-2 text-sm text-slate-500"></p>
+
+  <!-- Purchased items will appear here -->
+  <div id="receipt-items" class="mt-4 space-y-2"></div>
+
+  <div class="mt-4 space-y-2 border-t border-slate-200 pt-4">
+    <div class="flex justify-between">
+      <span>Subtotal</span>
+      <span id="receipt-subtotal"></span>
+    </div>
+
+    <div class="flex justify-between">
+      <span>Tax (5%)</span>
+      <span id="receipt-tax"></span>
+    </div>
+
+    <div class="flex justify-between font-bold">
+      <span>Total</span>
+      <span id="receipt-total"></span>
+    </div>
+  </div>
+</section>
   </main>
 
   <!-- Load JavaScript after the page content -->
