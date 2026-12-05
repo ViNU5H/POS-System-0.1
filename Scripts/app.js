@@ -7,7 +7,12 @@ const products = [
   { id: 6, name: "Ice Cream", price: 350 }
 ];
 
+let cart = [];
+
 const productList = document.getElementById("product-list");
+const cartList = document.getElementById("cart-list");
+const subtotalElement = document.getElementById("subtotal");
+
 
 function displayProducts() {
   productList.innerHTML = "";
@@ -25,12 +30,77 @@ function displayProducts() {
       </p>
     `;
 
-    button.addEventListener("click", function () {
-      alert("You selected: " + product.name);
-    });
+  button.addEventListener("click", function () {
+  addToCart(product);
+});
 
     productList.appendChild(button);
   });
 }
 
+function addToCart(product) {
+  // Look for this product in the cart.
+  const existingItem = cart.find(function (item) {
+    return item.id === product.id;
+  });
+
+  if (existingItem) {
+    // If it is already in the cart, increase the quantity.
+    existingItem.quantity += 1;
+  } else {
+    // Otherwise, add a new item with a quantity of 1.
+    cart.push({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      quantity: 1
+    });
+  }
+
+  // Update what the customer sees.
+  displayCart();
+}
+
+function displayCart() {
+  // Clear the old contents before displaying the updated cart.
+  cartList.innerHTML = "";
+
+  if (cart.length === 0) {
+    cartList.innerHTML =
+      '<p class="text-slate-500">Your cart is empty.</p>';
+  }
+
+  cart.forEach(function (item) {
+    const cartItem = document.createElement("div");
+
+    cartItem.className =
+      "flex items-center justify-between rounded-lg border border-slate-200 p-3";
+
+    const itemTotal = item.price * item.quantity;
+
+    cartItem.innerHTML = `
+      <div>
+        <p class="font-semibold text-slate-800">${item.name}</p>
+        <p class="text-sm text-slate-500">
+          Rs. ${item.price.toFixed(2)} × ${item.quantity}
+        </p>
+      </div>
+
+      <p class="font-semibold text-slate-800">
+        Rs. ${itemTotal.toFixed(2)}
+      </p>
+    `;
+
+    cartList.appendChild(cartItem);
+  });
+
+  // Start at zero and add each item's price × quantity.
+  const subtotal = cart.reduce(function (sum, item) {
+    return sum + item.price * item.quantity;
+  }, 0);
+
+  subtotalElement.textContent = `Rs. ${subtotal.toFixed(2)}`;
+}
+
 displayProducts();
+displayCart();
