@@ -4,7 +4,7 @@ const products = [
   { id: 3, name: "French Fries", price: 450 },
   { id: 4, name: "Soft Drink", price: 250 },
   { id: 5, name: "Chicken Wrap", price: 700 },
-  { id: 6, name: "Ice Cream", price: 350 }
+  { id: 6, name: "Ice Cream", price: 350 },
 ];
 
 let cart = [];
@@ -12,7 +12,6 @@ let cart = [];
 const productList = document.getElementById("product-list");
 const cartList = document.getElementById("cart-list");
 const subtotalElement = document.getElementById("subtotal");
-
 
 function displayProducts() {
   productList.innerHTML = "";
@@ -30,9 +29,9 @@ function displayProducts() {
       </p>
     `;
 
-  button.addEventListener("click", function () {
-  addToCart(product);
-});
+    button.addEventListener("click", function () {
+      addToCart(product);
+    });
 
     productList.appendChild(button);
   });
@@ -53,7 +52,7 @@ function addToCart(product) {
       id: product.id,
       name: product.name,
       price: product.price,
-      quantity: 1
+      quantity: 1,
     });
   }
 
@@ -100,8 +99,7 @@ function displayCart() {
   cartList.innerHTML = "";
 
   if (cart.length === 0) {
-    cartList.innerHTML =
-      '<p class="text-slate-500">Your cart is empty.</p>';
+    cartList.innerHTML = '<p class="text-slate-500">Your cart is empty.</p>';
   }
 
   cart.forEach(function (item) {
@@ -150,20 +148,20 @@ function displayCart() {
   </div>
 `;
     const decreaseButton = cartItem.querySelector(".decrease-btn");
-const increaseButton = cartItem.querySelector(".increase-btn");
-const removeButton = cartItem.querySelector(".remove-btn");
+    const increaseButton = cartItem.querySelector(".increase-btn");
+    const removeButton = cartItem.querySelector(".remove-btn");
 
-decreaseButton.addEventListener("click", function () {
-  changeQuantity(item.id, -1);
-});
+    decreaseButton.addEventListener("click", function () {
+      changeQuantity(item.id, -1);
+    });
 
-increaseButton.addEventListener("click", function () {
-  changeQuantity(item.id, 1);
-});
+    increaseButton.addEventListener("click", function () {
+      changeQuantity(item.id, 1);
+    });
 
-removeButton.addEventListener("click", function () {
-  removeFromCart(item.id);
-});
+    removeButton.addEventListener("click", function () {
+      removeFromCart(item.id);
+    });
     cartList.appendChild(cartItem);
   });
 
