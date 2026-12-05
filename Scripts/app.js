@@ -63,6 +63,39 @@ clearCartButton.addEventListener("click", function () {
   }
 });
 
+function showReceipt(subtotal, tax, total) {
+  // Show the current date and time.
+  receiptDate.textContent = new Date().toLocaleString();
+
+  // Remove items from any previous receipt.
+  receiptItems.innerHTML = "";
+
+  // Add each cart item to the receipt.
+  cart.forEach(function (item) {
+    const row = document.createElement("div");
+
+    row.className = "flex justify-between gap-4";
+
+    const description = document.createElement("span");
+    description.textContent = `${item.name} × ${item.quantity}`;
+
+    const price = document.createElement("span");
+    price.textContent = `Rs. ${(item.price * item.quantity).toFixed(2)}`;
+
+    row.appendChild(description);
+    row.appendChild(price);
+    receiptItems.appendChild(row);
+  });
+
+  // Display the order amounts.
+  receiptSubtotal.textContent = `Rs. ${subtotal.toFixed(2)}`;
+  receiptTax.textContent = `Rs. ${tax.toFixed(2)}`;
+  receiptTotal.textContent = `Rs. ${total.toFixed(2)}`;
+
+  // Remove "hidden" so the receipt becomes visible.
+  receipt.classList.remove("hidden");
+}
+
 checkoutButton.addEventListener("click", function () {
   // An empty cart cannot be checked out.
   if (cart.length === 0) {
@@ -81,12 +114,15 @@ checkoutButton.addEventListener("click", function () {
   );
 
   if (confirmed) {
-    alert("Order completed successfully!");
+  // Create the receipt before clearing the cart.
+  showReceipt(subtotal, tax, total);
 
-    // Start a fresh cart for the next customer.
-    cart = [];
-    displayCart();
-  }
+  alert("Order completed successfully!");
+
+  // Start a fresh cart for the next customer.
+  cart = [];
+  displayCart();
+}
 });
 
 function addToCart(product) {
