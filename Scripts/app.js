@@ -61,6 +61,40 @@ function addToCart(product) {
   displayCart();
 }
 
+function changeQuantity(productId, amount) {
+  // Find the selected item in the cart.
+  const item = cart.find(function (cartItem) {
+    return cartItem.id === productId;
+  });
+
+  // Stop if the item cannot be found.
+  if (!item) {
+    return;
+  }
+
+  // Increase or decrease its quantity.
+  item.quantity += amount;
+
+  // Remove the item when its quantity reaches zero.
+  if (item.quantity <= 0) {
+    removeFromCart(productId);
+    return;
+  }
+
+  // Show the updated quantity and subtotal.
+  displayCart();
+}
+
+function removeFromCart(productId) {
+  // Create a new array without the selected product.
+  cart = cart.filter(function (item) {
+    return item.id !== productId;
+  });
+
+  // Redraw the cart.
+  displayCart();
+}
+
 function displayCart() {
   // Clear the old contents before displaying the updated cart.
   cartList.innerHTML = "";
@@ -79,18 +113,57 @@ function displayCart() {
     const itemTotal = item.price * item.quantity;
 
     cartItem.innerHTML = `
-      <div>
-        <p class="font-semibold text-slate-800">${item.name}</p>
-        <p class="text-sm text-slate-500">
-          Rs. ${item.price.toFixed(2)} × ${item.quantity}
-        </p>
-      </div>
+  <div>
+    <p class="font-semibold text-slate-800">${item.name}</p>
 
-      <p class="font-semibold text-slate-800">
-        Rs. ${itemTotal.toFixed(2)}
-      </p>
-    `;
+    <p class="text-sm text-slate-500">
+      Rs. ${item.price.toFixed(2)} × ${item.quantity}
+    </p>
 
+    <div class="mt-2 flex items-center gap-2">
+      <button
+        class="decrease-btn rounded bg-slate-200 px-3 py-1"
+        aria-label="Decrease quantity of ${item.name}"
+      >
+        −
+      </button>
+
+      <span>${item.quantity}</span>
+
+      <button
+        class="increase-btn rounded bg-slate-200 px-3 py-1"
+        aria-label="Increase quantity of ${item.name}"
+      >
+        +
+      </button>
+    </div>
+  </div>
+
+  <div class="text-right">
+    <p class="font-semibold text-slate-800">
+      Rs. ${itemTotal.toFixed(2)}
+    </p>
+
+    <button class="remove-btn mt-2 text-sm text-red-600 hover:text-red-800">
+      Remove
+    </button>
+  </div>
+`;
+    const decreaseButton = cartItem.querySelector(".decrease-btn");
+const increaseButton = cartItem.querySelector(".increase-btn");
+const removeButton = cartItem.querySelector(".remove-btn");
+
+decreaseButton.addEventListener("click", function () {
+  changeQuantity(item.id, -1);
+});
+
+increaseButton.addEventListener("click", function () {
+  changeQuantity(item.id, 1);
+});
+
+removeButton.addEventListener("click", function () {
+  removeFromCart(item.id);
+});
     cartList.appendChild(cartItem);
   });
 
