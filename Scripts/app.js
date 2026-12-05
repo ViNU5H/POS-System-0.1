@@ -16,6 +16,12 @@ const taxElement = document.getElementById("tax");
 const totalElement = document.getElementById("total");
 const clearCartButton = document.getElementById("clear-cart-btn");
 const checkoutButton = document.getElementById("checkout-btn");
+const receipt = document.getElementById("receipt");
+const receiptDate = document.getElementById("receipt-date");
+const receiptItems = document.getElementById("receipt-items");
+const receiptSubtotal = document.getElementById("receipt-subtotal");
+const receiptTax = document.getElementById("receipt-tax");
+const receiptTotal = document.getElementById("receipt-total");
 
 function displayProducts() {
   productList.innerHTML = "";
