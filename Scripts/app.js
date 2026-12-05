@@ -12,6 +12,8 @@ let cart = [];
 const productList = document.getElementById("product-list");
 const cartList = document.getElementById("cart-list");
 const subtotalElement = document.getElementById("subtotal");
+const clearCartButton = document.getElementById("clear-cart-btn");
+const checkoutButton = document.getElementById("checkout-btn");
 
 function displayProducts() {
   productList.innerHTML = "";
@@ -36,6 +38,48 @@ function displayProducts() {
     productList.appendChild(button);
   });
 }
+
+clearCartButton.addEventListener("click", function () {
+  // Stop if there are no items to clear.
+  if (cart.length === 0) {
+    alert("Your cart is already empty.");
+    return;
+  }
+
+  // Ask before removing every item.
+  const confirmed = confirm("Clear all items from the cart?");
+
+  if (confirmed) {
+    cart = [];
+    displayCart();
+  }
+});
+
+checkoutButton.addEventListener("click", function () {
+  // An empty cart cannot be checked out.
+  if (cart.length === 0) {
+    alert("Please add a product before checkout.");
+    return;
+  }
+
+  // Calculate the order total.
+  const total = cart.reduce(function (sum, item) {
+    return sum + item.price * item.quantity;
+  }, 0);
+
+  // Show the total and ask the user to confirm.
+  const confirmed = confirm(
+    `Complete this order?\nTotal: Rs. ${total.toFixed(2)}`
+  );
+
+  if (confirmed) {
+    alert("Order completed successfully!");
+
+    // Start a fresh cart for the next customer.
+    cart = [];
+    displayCart();
+  }
+});
 
 function addToCart(product) {
   // Look for this product in the cart.
