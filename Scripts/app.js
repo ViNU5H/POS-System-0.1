@@ -12,6 +12,8 @@ let cart = [];
 const productList = document.getElementById("product-list");
 const cartList = document.getElementById("cart-list");
 const subtotalElement = document.getElementById("subtotal");
+const taxElement = document.getElementById("tax");
+const totalElement = document.getElementById("total");
 const clearCartButton = document.getElementById("clear-cart-btn");
 const checkoutButton = document.getElementById("checkout-btn");
 
@@ -211,10 +213,16 @@ function displayCart() {
 
   // Start at zero and add each item's price × quantity.
   const subtotal = cart.reduce(function (sum, item) {
-    return sum + item.price * item.quantity;
-  }, 0);
+  return sum + item.price * item.quantity;
+}, 0);
 
-  subtotalElement.textContent = `Rs. ${subtotal.toFixed(2)}`;
+const tax = subtotal * 0.05;
+const total = subtotal + tax;
+
+// Show all three amounts.
+subtotalElement.textContent = `Rs. ${subtotal.toFixed(2)}`;
+taxElement.textContent = `Rs. ${tax.toFixed(2)}`;
+totalElement.textContent = `Rs. ${total.toFixed(2)}`;
 }
 
 displayProducts();
