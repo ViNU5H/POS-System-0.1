@@ -69,7 +69,7 @@ checkoutButton.addEventListener("click", function () {
 
   // Show the total and ask the user to confirm.
   const confirmed = confirm(
-    `Complete this order?\nTotal: Rs. ${total.toFixed(2)}`
+    `Complete this order?\nTotal: Rs. ${total.toFixed(2)}`,
   );
 
   if (confirmed) {
