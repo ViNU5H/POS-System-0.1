@@ -2,17 +2,14 @@
 // Find an HTML element using its ID.
 const byId = (id) => document.getElementById(id);
 
-// ==========================================
 // LOCAL STORAGE KEYS
-// ==========================================
 
 const storageKey = "grillmaster-products-v1";
 const customersKey = "grillmaster-customers-v1";
 const ordersKey = "grillmaster-orders-v1";
 
-// ==========================================
+ 
 // DEFAULT PRODUCTS
-// ==========================================
 
 const defaultProducts = [
   { id: "p1", name: "Classic Burger", category: "Burgers", price: 850 },
@@ -21,9 +18,7 @@ const defaultProducts = [
   { id: "p4", name: "Soft Drink", category: "Drinks", price: 250 },
 ];
 
-// ==========================================
 // LOAD SAVED DATA
-// ==========================================
 
 let products;
 let customers;
@@ -49,9 +44,8 @@ try {
   throw new Error("Invalid saved records");
 }
 
-// ==========================================
+
 // APPLICATION STATE
-// ==========================================
 
 let cart = [];
 
@@ -61,9 +55,7 @@ let editingId = null;
 let editingCustomerId = null;
 let editingOrderId = null;
 
-// ==========================================
 // HELPER FUNCTIONS
-// ==========================================
 
 // Format a number as a rupee amount.
 function formatMoney(amount) {
@@ -100,9 +92,7 @@ function saveOrders() {
   localStorage.setItem(ordersKey, JSON.stringify(orders));
 }
 
-// ==========================================
 // GENERATE ORDER ID
-// ==========================================
 
 // Example IDs: OR0001, OR0002, OR0003.
 function nextOrderId() {
@@ -129,9 +119,7 @@ function nextOrderId() {
   return "OR" + String(next).padStart(4, "0");
 }
 
-// ==========================================
 // CALCULATE TOTALS
-// ==========================================
 
 function getTotals() {
   const subtotal = cart.reduce(function (sum, item) {
@@ -150,9 +138,7 @@ function getTotals() {
   };
 }
 
-// ==========================================
-// NAVIGATION
-// ==========================================
+// NAV
 
 function showPage() {
   const requested = location.hash.slice(1);
@@ -442,9 +428,8 @@ byId("productForm").addEventListener("submit", function (event) {
 
 byId("cancelProductEdit").addEventListener("click", resetForm);
 
-// ==========================================
+
 // CUSTOMER MANAGEMENT
-// ==========================================
 
 function renderCustomers() {
   const selected = byId("customerSelect").value;
@@ -560,9 +545,9 @@ byId("customerForm").addEventListener("submit", function (event) {
 
 byId("cancelCustomerEdit").addEventListener("click", resetCustomerForm);
 
-// ==========================================
+
 // ORDER MANAGEMENT
-// ==========================================
+
 
 function renderOrders() {
   if (orders.length === 0) {
@@ -636,15 +621,11 @@ byId("cancelOrderEdit").addEventListener("click", function () {
   }
 });
 
-// ==========================================
 // SEARCH PRODUCTS
-// ==========================================
 
 byId("searchInput").addEventListener("input", renderMenu);
 
-// ==========================================
 // HANDLE BUTTON CLICKS
-// ==========================================
 
 document.addEventListener("click", function (event) {
   const button = event.target.closest("button");
@@ -856,9 +837,7 @@ byId("clearCartBtn").addEventListener("click", function () {
   }
 });
 
-// ==========================================
 // CHECKOUT AND RECEIPT
-// ==========================================
 
 byId("checkoutBtn").addEventListener("click", function () {
   if (cart.length === 0) {
@@ -947,9 +926,7 @@ byId("checkoutBtn").addEventListener("click", function () {
   resetOrderEdit();
 });
 
-// ==========================================
 // START THE APPLICATION
-// ==========================================
 
 showPage();
 renderMenu();
